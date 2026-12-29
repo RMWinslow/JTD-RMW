@@ -1,0 +1,47 @@
+{%- assign current = page -%}
+{%- assign ancestors = "" -%}
+{%- comment -%}The sidebar supports four levels, including the current page.{%- endcomment -%}
+{%- for level in (1..3) -%}
+  {%- unless current.parent -%}{%- break -%}{%- endunless -%}
+  {%- assign candidates = site.html_pages | where: "title", current.parent -%}
+  {%- if current.grand_parent -%}
+    {%- assign candidates = candidates | where: "parent", current.grand_parent -%}
+  {%- endif -%}
+
+  {%- assign ancestor = nil -%}
+  {%- if candidates.size == 1 -%}
+    {%- assign ancestor = candidates | first -%}
+  {%- elsif candidates.size > 1 -%}
+    {%- comment -%}For repeated titles, prefer the nearest enclosing URL if there is one.{%- endcomment -%}
+    {%- assign best_length = 0 -%}
+    {%- for candidate in candidates -%}
+      {%- assign prefix = candidate.url | append: "/" | replace: "//", "/" -%}
+      {%- assign length = prefix | size -%}
+      {%- assign start = current.url | slice: 0, length -%}
+      {%- if start == prefix and length > best_length and candidate.url != current.url -%}
+        {%- assign ancestor = candidate -%}
+        {%- assign best_length = length -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+
+  {%- capture ancestors -%}
+    <li class="breadcrumb-nav-list-item">
+      {%- if ancestor -%}
+        <a href="{{ ancestor.url | absolute_url }}">{{ ancestor.title | escape }}</a>
+      {%- else -%}
+        <span>{{ current.parent | escape }}</span>
+      {%- endif -%}
+    </li>
+    {{ ancestors }}
+  {%- endcapture -%}
+  {%- unless ancestor -%}{%- break -%}{%- endunless -%}
+  {%- assign current = ancestor -%}
+{%- endfor -%}
+
+<nav aria-label="Breadcrumb" class="breadcrumb-nav">
+  <ol class="breadcrumb-nav-list">
+    {{ ancestors }}
+    <li class="breadcrumb-nav-list-item"><span>{{ page.title | escape }}</span></li>
+  </ol>
+</nav>
